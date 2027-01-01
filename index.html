@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>مواظب - متتبع العادات اليومي</title>
+    
+    <!-- PWA / Mobile Web App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="مواظب">
+    <meta name="theme-color" content="#070e18">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="app.css">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #070e18;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070e18;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e3a5f;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0ea5e9;
+        }
+
+        /* Glowing Checkbox Animation */
+        .habit-check {
+            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .habit-check:active {
+            transform: scale(0.85);
+        }
+        .habit-check.checked {
+            background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+            border-color: #7dd3fc;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Today Column Highlight */
+        .today-col {
+            background-color: rgba(14, 165, 233, 0.12);
+        }
+        .today-header {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+            color: #ffffff !important;
+            box-shadow: 0 0 12px rgba(14, 165, 233, 0.5);
+            border-radius: 6px 6px 0 0;
+        }
+
+        /* Sticky Right Column Shadow */
+        .sticky-col-shadow {
+            box-shadow: -4px 0 12px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Header Glow */
+        .title-glow {
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
+        }
+
+        /* Progress Bar Glow */
+        .progress-glow {
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+        }
+
+        /* Smooth Modal Animation */
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-animate {
+            animation: fadeInScale 0.2s ease-out forwards;
+        }
+        header { padding-top: calc(1.25rem + env(safe-area-inset-top)) !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-deepbg text-slate-100 selection:bg-cyanaccent/30">
+
+    <!-- Top App Header -->
+    <header class="w-full bg-gradient-to-b from-[#0b1f33] to-deepbg border-b border-gridborder/80 pt-5 pb-4 px-3 sm:px-6 sticky top-0 z-40">
+        <div class="max-w-[1600px] mx-auto">
+            
+            <!-- Brand Logo & Month/Year Selector -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mb-3">
+                <!-- App Logo & Title -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 flex-shrink-0 drop-shadow-[0_0_12px_rgba(56,189,248,0.35)]">
+                        <img src="icon-192.png" alt="" class="w-full h-full rounded-xl">
+                    </div>
+                    <div class="text-right">
+                        <div class="text-lg sm:text-xl font-extrabold text-white leading-tight tracking-wide">مواظب</div>
+                        <div class="text-[11px] sm:text-xs font-medium text-sky-300/90">متتبع العادات</div>
+                    </div>
+                </div>
+
+                <!-- Month & Year Selector -->
+                <div class="flex items-center justify-center gap-3 sm:gap-6">
+                    <button id="prevMonthBtn" class="p-2 rounded-full bg-cardbg border border-gridborder hover:border-cyanaccent text-cyanaccent transition active:scale-95" title="الشهر السابق">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                    
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <span class="text-cyanaccent text-lg sm:text-2xl">✦</span>
+                        <h1 id="monthTitle" class="text-2xl sm:text-4xl font-extrabold text-white tracking-wide title-glow">يناير 2027</h1>
+                        <span class="text-cyanaccent text-lg sm:text-2xl">✦</span>
+                    </div>
+
+                    <button id="nextMonthBtn" class="p-2 rounded-full bg-cardbg border border-gridborder hover:border-cyanaccent text-cyanaccent transition active:scale-95" title="الشهر التالي">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                </div>
+
+                <!-- Spacer for balanced desktop centering -->
+                <div class="hidden sm:block w-[132px]"></div>
+            </div>
+
+            <!-- Hijri Date & Summary Stats Bar -->
+            <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs sm:text-sm text-slate-300 bg-cardbg/60 backdrop-blur-sm border border-gridborder/60 rounded-xl py-2 px-4">
+                
+                <!-- Hijri Date -->
+                <div class="flex items-center gap-1.5 font-medium text-sky-200">
+                    <span id="hijriDateDisplay">رجب 1448 - شعبان 1448 هـ</span>
+                </div>
+
+                <span class="hidden sm:inline text-slate-600">|</span>
+
+                <!-- Today's Habits Summary -->
+                <div class="flex items-center gap-1.5">
+                    <span class="text-amber-400">🎯</span>
+                    <span>النهارده:</span>
+                    <span id="todayHabitsStat" class="font-bold text-cyanaccent">0 من 10 عادات</span>
+                </div>
+
+                <span class="hidden sm:inline text-slate-600">|</span>
+
+                <!-- Prayer Tracker Trigger -->
+                <button id="openPrayersBtn" class="flex items-center gap-1.5 bg-[#0f253d] hover:bg-[#153454] border border-cyanaccent/30 rounded-lg px-2.5 py-1 transition active:scale-95">
+                    <span>🕌</span>
+                    <span>صلاة الجماعة:</span>
+                    <span id="prayerStat" class="font-bold text-emerald-400">0/5</span>
+                </button>
+
+                <span class="hidden sm:inline text-slate-600">|</span>
+
+                <!-- Rest Day Toggle -->
+                <button id="toggleRestDayBtn" class="flex items-center gap-1.5 bg-[#0f253d] hover:bg-[#153454] border border-slate-600/50 rounded-lg px-2.5 py-1 transition active:scale-95">
+                    <span>🛋️</span>
+                    <span>أيام راحة:</span>
+                    <span id="restDaysStat" class="font-bold text-purple-300">0</span>
+                    <span id="restDayBadge" class="hidden text-[10px] bg-purple-500/30 text-purple-200 px-1.5 py-0.5 rounded">اليوم راحة</span>
+                </button>
+
+                <!-- Sync Status Dot -->
+                <div class="flex items-center gap-1.5 mr-auto sm:mr-0 text-[11px] text-slate-400">
+                    <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="syncText">جاري التحميل...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Action Toolbar -->
+    <div class="w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <button id="addHabitBtn" class="flex items-center gap-2 bg-gradient-to-l from-sky-500 to-cyan-600 hover:from-sky-400 hover:to-cyan-500 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-lg shadow-sky-500/20 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                <span>إضافة عادة جديدة</span>
+            </button>
+            <button id="jumpTodayBtn" class="bg-cardbg hover:bg-slate-800 border border-gridborder text-sky-300 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl transition">
+                اليوم
+            </button>
+        </div>
+
+        <div class="text-xs text-slate-400 flex items-center gap-3">
+            <span class="hidden md:inline">اضغط على أي مربع لتحديد الإنجاز</span>
+            <span id="overallMonthRate" class="bg-cardbg border border-gridborder px-3 py-1.5 rounded-lg text-cyanaccent font-bold">
+                إنجاز الشهر: 0%
+            </span>
+        </div>
+    </div>
+
+    <!-- Main Habit Matrix Container -->
+    <main class="flex-1 w-full max-w-[1600px] mx-auto px-2 sm:px-6 pb-8">
+        <div class="bg-cardbg border border-gridborder rounded-2xl shadow-2xl overflow-hidden">
+            <div id="tableScrollContainer" class="overflow-x-auto relative">
+                <table class="w-full border-collapse text-right text-xs sm:text-sm whitespace-nowrap">
+                    <thead id="matrixHeader" class="bg-headerbg text-slate-300 border-b border-gridborder">
+                        <!-- Dynamically rendered via JS -->
+                    </thead>
+                    <tbody id="matrixBody" class="divide-y divide-gridborder/50">
+                        <!-- Dynamically rendered via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Empty State (if all habits deleted) -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center py-16 text-center">
+            <div class="text-5xl mb-3">📋</div>
+            <h3 class="text-lg font-bold text-slate-200 mb-1">لا توجد عادات حالياً</h3>
+            <p class="text-sm text-slate-400 mb-4">ابدأ بإضافة عادتك الأولى لتتبع تقدمك اليومي.</p>
+            <button onclick="openHabitModal()" class="bg-cyanbright text-white px-5 py-2 rounded-xl font-bold text-sm">إضافة عادة</button>
+        </div>
+    </main>
+
+    <!-- Prayer Tracker Modal -->
+    <div id="prayerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-cardbg border border-gridborder rounded-2xl w-full max-w-sm p-5 shadow-2xl modal-animate">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    <span>🕌</span> صلاة الجماعة
+                </h2>
+                <button onclick="closeModal('prayerModal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4" id="prayerModalDateLabel">حدد الصلوات اللي صليتها جماعة</p>
+            <div class="space-y-2.5" id="prayersList">
+                <!-- Rendered via JS -->
+            </div>
+            <button onclick="closeModal('prayerModal')" class="w-full mt-5 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2.5 rounded-xl transition">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- Add / Edit Habit Modal -->
+    <div id="habitModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-cardbg border border-gridborder rounded-2xl w-full max-w-md p-5 shadow-2xl modal-animate">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="habitModalTitle" class="text-lg font-bold text-white">إضافة عادة جديدة</h2>
+                <button onclick="closeModal('habitModal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+
+            <form id="habitForm" class="space-y-4">
+                <input type="hidden" id="habitIdInput">
+                
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1.5 font-semibold">الأيقونة (إيموجي)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="habitIconInput" maxlength="4" value="⭐" required
+                            class="w-16 text-center text-2xl bg-deepbg border border-gridborder rounded-xl py-2 focus:outline-none focus:border-cyanaccent">
+                        <div class="flex flex-wrap gap-1.5 text-lg">
+                            <button type="button" onclick="setEmoji('📖')" class="hover:scale-125 transition">📖</button>
+                            <button type="button" onclick="setEmoji('🤲')" class="hover:scale-125 transition">🤲</button>
+                            <button type="button" onclick="setEmoji('🏃')" class="hover:scale-125 transition">🏃</button>
+                            <button type="button" onclick="setEmoji('💧')" class="hover:scale-125 transition">💧</button>
+                            <button type="button" onclick="setEmoji('🌙')" class="hover:scale-125 transition">🌙</button>
+                            <button type="button" onclick="setEmoji('🥗')" class="hover:scale-125 transition">🥗</button>
+                            <button type="button" onclick="setEmoji('✍️')" class="hover:scale-125 transition">✍️</button>
+                            <button type="button" onclick="setEmoji('💰')" class="hover:scale-125 transition">💰</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1.5 font-semibold">اسم العادة</label>
+                    <input type="text" id="habitNameInput" placeholder="مثال: قراءة 10 صفحات" required
+                        class="w-full bg-deepbg border border-gridborder rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent">
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1.5 font-semibold">الهدف الشهري (عدد الأيام)</label>
+                    <input type="number" id="habitTargetInput" min="1" max="31" value="30" required
+                        class="w-full bg-deepbg border border-gridborder rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent">
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="submit" class="flex-1 bg-gradient-to-l from-sky-500 to-cyan-600 hover:from-sky-400 hover:to-cyan-500 text-white font-bold py-2.5 rounded-xl transition">حفظ</button>
+                    <button type="button" id="deleteHabitBtn" class="hidden bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-400 font-bold px-4 py-2.5 rounded-xl transition">حذف</button>
+                    <button type="button" onclick="closeModal('habitModal')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold px-4 py-2.5 rounded-xl transition">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <div id="quranModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <form onsubmit="saveQuran(event)" class="bg-cardbg border border-gridborder rounded-2xl w-full max-w-sm p-5 shadow-2xl modal-animate space-y-3 max-h-full overflow-y-auto">
+            <h2 class="text-lg font-bold text-white">📖 ورد القرآن</h2>
+            <p id="quranModalLabel" class="text-xs text-sky-300"></p>
+            <div class="grid grid-cols-2 gap-2"><label class="block text-xs text-slate-300 font-semibold">من صفحة<input id="qFrom" type="number" inputmode="numeric" min="1" max="604" required class="mt-1.5 w-full bg-deepbg border border-gridborder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent"></label><label class="block text-xs text-slate-300 font-semibold">إلى صفحة<input id="qTo" type="number" inputmode="numeric" min="1" max="604" required class="mt-1.5 w-full bg-deepbg border border-gridborder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent"></label></div><details class="border border-gridborder rounded-xl p-3"><summary class="text-xs text-slate-400">إعدادات الزيادة اليومية</summary><div class="grid grid-cols-2 gap-2 mt-3"><label class="block text-xs text-slate-300 font-semibold">بداية الورد (صفحات)<input id="qStart" type="number" min="1" max="604" required class="mt-1.5 w-full bg-deepbg border border-gridborder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent"></label><label class="block text-xs text-slate-300 font-semibold">الزيادة كل يوم<input id="qInc" type="number" min="0" max="50" required class="mt-1.5 w-full bg-deepbg border border-gridborder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent"></label><div class="col-span-2"><label class="block text-xs text-slate-300 font-semibold">تاريخ أول يوم<input id="qDate" type="date" required class="mt-1.5 w-full bg-deepbg border border-gridborder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent"></label></div></div></details>
+            <div class="flex gap-2 pt-1">
+                <button type="submit" class="flex-1 bg-sky-500 text-white font-bold py-2.5 rounded-xl">حفظ</button>
+                <button type="button" onclick="clearQuran()" class="bg-red-500/20 border border-red-500/40 text-red-400 font-bold px-4 rounded-xl">مسح</button>
+                <button type="button" onclick="closeModal('quranModal')" class="bg-slate-800 text-slate-300 px-4 rounded-xl">إلغاء</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="workoutModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <form onsubmit="saveWorkout(event)" class="bg-cardbg border border-gridborder rounded-2xl w-full max-w-sm p-5 shadow-2xl modal-animate space-y-3 max-h-full overflow-y-auto">
+            <h2 class="text-lg font-bold text-white">🏋️ جيم / مشي</h2>
+            <p id="workoutModalLabel" class="text-xs text-sky-300"></p>
+            <label class="block text-xs text-slate-300 font-semibold">التمرين<select id="wKind" class="mt-1.5 w-full bg-deepbg border border-gridborder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent"><option value="gym">🏋️ جيم</option><option value="walk">🚶 مشي</option></select></label><label class="block text-xs text-slate-300 font-semibold">المدة (بالدقايق)<input id="wMin" type="number" inputmode="numeric" min="1" max="600" required class="mt-1.5 w-full bg-deepbg border border-gridborder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent"></label><label class="block text-xs text-slate-300 font-semibold">الساعة (اختياري)<input id="wTime" type="time" class="mt-1.5 w-full bg-deepbg border border-gridborder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyanaccent"></label>
+            <div class="flex gap-2 pt-1">
+                <button type="submit" class="flex-1 bg-sky-500 text-white font-bold py-2.5 rounded-xl">حفظ</button>
+                <button type="button" onclick="clearWorkout()" class="bg-red-500/20 border border-red-500/40 text-red-400 font-bold px-4 rounded-xl">مسح</button>
+                <button type="button" onclick="closeModal('workoutModal')" class="bg-slate-800 text-slate-300 px-4 rounded-xl">إلغاء</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Custom Toast / Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 bg-sky-900/95 border border-cyanaccent/50 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
+        <span id="toastIcon">✨</span>
+        <span id="toastMsg">تم الحفظ</span>
+    </div>
+
+    <!-- Application Logic -->
+    <script type="module">
+        const STORAGE_KEY = 'mowazeb-data-v1';
+
+        // Default 10 Habits matching the screenshot
+        const DEFAULT_HABITS = [
+            { id: 'h1', icon: '📖', name: 'ورد القرآن', target: 30, order: 1 },
+            { id: 'h2', icon: '🤲', name: 'أذكار الصباح والمساء', target: 30, order: 2 },
+            { id: 'h3', icon: '🏃', name: 'رياضة 30 دقيقة', target: 17, order: 3 },
+            { id: 'h4', icon: '📚', name: 'قراءة: 5 صفحات', target: 30, order: 4 },
+            { id: 'h5', icon: '💧', name: 'شرب 2 لتر ماء', target: 30, order: 5 },
+            { id: 'h6', icon: '🌙', name: 'النوم قبل 12', target: 30, order: 6 },
+            { id: 'h7', icon: '📵', name: 'بدون سوشيال بعد 11', target: 30, order: 7 },
+            { id: 'h8', icon: '✍️', name: 'تدوين 3 أسطر', target: 21, order: 8 },
+            { id: 'h9', icon: '🥗', name: 'أكل صحي', target: 21, order: 9 },
+            { id: 'h10', icon: '💰', name: 'تسجيل المصاريف', target: 30, order: 10 },
+        ];
+
+        const PRAYER_NAMES = [
+            { id: 'fajr', label: 'الفجر', icon: '🌅' },
+            { id: 'dhuhr', label: 'الظهر', icon: '☀️' },
+            { id: 'asr', label: 'العصر', icon: '🌤️' },
+            { id: 'maghrib', label: 'المغرب', icon: '🌇' },
+            { id: 'isha', label: 'العشاء', icon: '🌙' }
+        ];
+
+        const ARABIC_MONTHS = [
+            'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+            'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+        ];
+
+        // Day initials: Sun=ح, Mon=ن, Tue=ث, Wed=ر, Thu=خ, Fri=ج, Sat=س
+        const DAY_INITIALS = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+
+        // App State
+        const now = new Date();
+        let state = {
+            year: now.getFullYear(),
+            month: now.getMonth(), // 0-indexed
+            todayYear: now.getFullYear(),
+            todayMonth: now.getMonth(),
+            todayDay: now.getDate(),
+            habits: [...DEFAULT_HABITS],
+            // data keyed by "YYYY-MM" -> { completions: { habitId: [1, 2, ...] }, prayers: { day: ['fajr', ...] }, restDays: [1, 5] }
+            monthsData: {}
+        };
+
+        // UI Elements
+        const monthTitleEl = document.getElementById('monthTitle');
+        const hijriDateEl = document.getElementById('hijriDateDisplay');
+        const matrixHeaderEl = document.getElementById('matrixHeader');
+        const matrixBodyEl = document.getElementById('matrixBody');
+        const emptyStateEl = document.getElementById('emptyState');
+        const syncDotEl = document.getElementById('syncDot');
+        const syncTextEl = document.getElementById('syncText');
+
+        function getMonthKey(y = state.year, m = state.month) {
+            return `${y}-${String(m + 1).padStart(2, '0')}`;
+        }
+
+        function ensureMonthData(key) {
+            if (!state.monthsData[key]) {
+                state.monthsData[key] = { completions: {}, prayers: {}, restDays: [] };
+            }
+            return state.monthsData[key];
+        }
+
+        function showToast(msg, icon = '✨') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        function setSyncStatus(ok) {
+            syncDotEl.className = 'w-2 h-2 rounded-full ' + (ok ? 'bg-emerald-400' : 'bg-amber-400');
+            syncTextEl.textContent = ok ? 'محفوظ على الجهاز' : 'تعذّر الحفظ';
+        }
+
+
+        // Format Hijri Month range using Intl API
+        function getHijriRange(year, month) {
+            try {
+                const start = new Date(year, month, 1);
+                const end = new Date(year, month + 1, 0);
+                const fmt = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', { month: 'long', year: 'numeric' });
+                const hStart = fmt.format(start);
+                const hEnd = fmt.format(end);
+                return hStart === hEnd ? hStart : `${hStart} - ${hEnd}`;
+            } catch (e) {
+                return '';
+            }
+        }
+
+        // حفظ واسترجاع البيانات على الجهاز
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ habits: state.habits, monthsData: state.monthsData, quran: state.quran }));
+                setSyncStatus(true);
+            } catch (e) {
+                console.error('Save error:', e);
+                setSyncStatus(false);
+            }
+        }
+
+        function loadData() {
+            try {
+                const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (data && Array.isArray(data.habits)) state.habits = data.habits;
+                if (data && data.monthsData) state.monthsData = data.monthsData;
+                if (data && data.quran) state.quran = data.quran;
+                setSyncStatus(true);
+            } catch (e) {
+                console.error('Load error:', e);
+                setSyncStatus(false);
+            }
+        }
+
+        // لو التطبيق فضل مفتوح لتاني يوم، حدّث تاريخ "النهارده"
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) return;
+            const d = new Date();
+            if (d.getDate() === state.todayDay && d.getMonth() === state.todayMonth && d.getFullYear() === state.todayYear) return;
+            state.year = state.todayYear = d.getFullYear();
+            state.month = state.todayMonth = d.getMonth();
+            state.todayDay = d.getDate();
+            renderAll();
+        });
+
+
+        // ===== ورد القرآن والجيم =====
+        const isoDate = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const today = () => isoDate(state.todayYear, state.todayMonth, state.todayDay);
+        const $ = id => document.getElementById(id);
+        let editing = null; // { habitId, day }
+
+        // المطلوب = البداية + الزيادة × عدد الأيام من أول يوم
+        function quranTarget(day) {
+            const c = state.quran;
+            const diff = Math.round((Date.parse(isoDate(state.year, state.month, day)) - Date.parse(c.startDate)) / 86400000);
+            return Math.min(604, c.start + c.inc * Math.max(0, diff));
+        }
+
+        // تجهيز البيانات القديمة مرة واحدة
+        function upgradeData() {
+            if (!state.quran) state.quran = { start: 1, inc: 1, startDate: today() };
+            state.habits = state.habits.map(h => {
+                if (h.type) return h;
+                if (h.id === 'h1') return { ...h, type: 'quran' };
+                if (h.id === 'h3') return { ...h, type: 'workout', icon: '🏋️', name: 'جيم / مشي', target: 30 };
+                return h;
+            });
+        }
+
+        function setDone(habitId, day, done) {
+            const c = ensureMonthData(getMonthKey()).completions;
+            c[habitId] = (c[habitId] || []).filter(d => d !== day);
+            if (done) c[habitId].push(day);
+        }
+
+        function openLog(habit, day) {
+            editing = { habitId: habit.id, day };
+            const m = ensureMonthData(getMonthKey());
+            const label = `يوم ${day} ${ARABIC_MONTHS[state.month]} ${state.year}`;
+            if (habit.type === 'quran') {
+                const log = (m.quran || {})[day];
+                // اقتراح البداية من بعد آخر صفحة اتقرت قبل اليوم ده
+                const now_ = isoDate(state.year, state.month, day);
+                let lastDate = '', lastTo = 0;
+                for (const [k, md] of Object.entries(state.monthsData))
+                    for (const [d, l] of Object.entries(md.quran || {})) {
+                        const date = `${k}-${String(d).padStart(2, '0')}`;
+                        if (date < now_ && date > lastDate) { lastDate = date; lastTo = l.to; }
+                    }
+                const need = quranTarget(day);
+                const from = log ? log.from : (lastTo % 604) + 1;
+                $('qFrom').value = from;
+                $('qTo').value = log ? log.to : Math.min(604, from + need - 1);
+                $('qStart').value = state.quran.start;
+                $('qInc').value = state.quran.inc;
+                $('qDate').value = state.quran.startDate;
+                $('quranModalLabel').textContent = `${label} • المطلوب: ${need} صفحة`;
+                $('quranModal').classList.remove('hidden');
+            } else {
+                const log = (m.workouts || {})[day];
+                $('wKind').value = log ? log.kind : 'gym';
+                $('wMin').value = log ? log.minutes : 60;
+                $('wTime').value = log ? log.time : '';
+                $('workoutModalLabel').textContent = `${label} • لو مفيش جيم اختار مشي`;
+                $('workoutModal').classList.remove('hidden');
+            }
+        }
+
+        function finishLog(modalId) { closeModal(modalId); renderAll(); saveData(); }
+
+        window.saveQuran = function(e) {
+            e.preventDefault();
+            const from = +$('qFrom').value, to = +$('qTo').value;
+            if (to < from) { showToast('صفحة النهاية لازم تكون بعد البداية', '⚠️'); return; }
+            state.quran = { start: +$('qStart').value, inc: +$('qInc').value, startDate: $('qDate').value };
+            const m = ensureMonthData(getMonthKey());
+            (m.quran = m.quran || {})[editing.day] = { from, to };
+            const read = to - from + 1, need = quranTarget(editing.day);
+            setDone(editing.habitId, editing.day, read >= need);
+            showToast(read >= need ? `تمام! قريت ${read} صفحة` : `قريت ${read}، فاضل ${need - read} صفحة`, '📖');
+            finishLog('quranModal');
+        };
+        window.clearQuran = function() {
+            delete (ensureMonthData(getMonthKey()).quran || {})[editing.day];
+            setDone(editing.habitId, editing.day, false);
+            finishLog('quranModal');
+        };
+        window.saveWorkout = function(e) {
+            e.preventDefault();
+            const m = ensureMonthData(getMonthKey());
+            (m.workouts = m.workouts || {})[editing.day] = { kind: $('wKind').value, minutes: +$('wMin').value, time: $('wTime').value };
+            setDone(editing.habitId, editing.day, true);
+            finishLog('workoutModal');
+        };
+        window.clearWorkout = function() {
+            delete (ensureMonthData(getMonthKey()).workouts || {})[editing.day];
+            setDone(editing.habitId, editing.day, false);
+            finishLog('workoutModal');
+        };
+
+        // سطر صغير تحت اسم العادة
+        function habitNote(habit, mData) {
+            const day = (state.year === state.todayYear && state.month === state.todayMonth) ? state.todayDay : 1;
+            let text = '';
+            if (habit.type === 'quran') {
+                const l = (mData.quran || {})[day];
+                text = `المطلوب ${quranTarget(day)} ص` + (l ? ` • من ${l.from} إلى ${l.to}` : '');
+            } else if (habit.type === 'workout') {
+                const l = (mData.workouts || {})[day];
+                if (l) text = `${l.kind === 'gym' ? 'جيم' : 'مشي'} ${l.minutes} د` + (l.time ? ` • ${l.time}` : '');
+            }
+            return text ? `<div class="text-[10px] text-sky-300/80">${text}</div>` : '';
+        }
+
+        // Core Render Function
+        function renderAll() {
+            const key = getMonthKey();
+            const mData = ensureMonthData(key);
+            const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+            const isCurrentMonth = (state.year === state.todayYear && state.month === state.todayMonth);
+
+            // Header Title & Hijri
+            monthTitleEl.textContent = `${ARABIC_MONTHS[state.month]} ${state.year}`;
+            hijriDateEl.textContent = getHijriRange(state.year, state.month);
+
+            // Summary Stats for Today (or Day 1 if viewing another month)
+            const activeDay = isCurrentMonth ? state.todayDay : 1;
+            let completedToday = 0;
+            state.habits.forEach(h => {
+                const doneDays = mData.completions[h.id] || [];
+                if (doneDays.includes(activeDay)) completedToday++;
+            });
+            document.getElementById('todayHabitsStat').textContent = `${completedToday} من ${state.habits.length} عادات`;
+
+            const todayPrayers = (mData.prayers && mData.prayers[activeDay]) ? mData.prayers[activeDay] : [];
+            document.getElementById('prayerStat').textContent = `${todayPrayers.length}/5`;
+
+            const restDays = mData.restDays || [];
+            document.getElementById('restDaysStat').textContent = restDays.length;
+            const restBadge = document.getElementById('restDayBadge');
+            if (restDays.includes(activeDay)) {
+                restBadge.classList.remove('hidden');
+            } else {
+                restBadge.classList.add('hidden');
+            }
+
+            // Show/Hide Empty State
+            if (state.habits.length === 0) {
+                emptyStateEl.classList.remove('hidden');
+                emptyStateEl.classList.add('flex');
+                matrixHeaderEl.innerHTML = '';
+                matrixBodyEl.innerHTML = '';
+                document.getElementById('overallMonthRate').textContent = 'إنجاز الشهر: 0%';
+                return;
+            } else {
+                emptyStateEl.classList.add('hidden');
+                emptyStateEl.classList.remove('flex');
+            }
+
+            // Build Table Header (2 rows: Week groups + Day initials/numbers)
+            let weekRowHtml = `<th rowspan="2" class="sticky right-0 z-30 bg-headerbg px-3 sm:px-4 py-3 text-right font-bold text-slate-200 min-w-[165px] sm:min-w-[210px] border-l border-gridborder sticky-col-shadow">العادة</th>`;
+            
+            // Group days into weeks of 7
+            let d = 1;
+            let weekNum = 1;
+            while (d <= daysInMonth) {
+                const remaining = daysInMonth - d + 1;
+                const span = Math.min(7, remaining);
+                weekRowHtml += `<th colspan="${span}" class="py-1.5 text-center text-[11px] font-semibold text-sky-400/90 border-l border-gridborder/70">الأسبوع ${weekNum}</th>`;
+                d += span;
+                weekNum++;
+            }
+
+            // Summary Left Headers
+            weekRowHtml += `
+                <th rowspan="2" class="px-2.5 py-2 text-center font-bold text-slate-300 border-r border-gridborder/80 min-w-[54px]">🎯<br><span class="text-[11px]">الهدف</span></th>
+                <th rowspan="2" class="px-2.5 py-2 text-center font-bold text-emerald-400 min-w-[54px]">✅<br><span class="text-[11px]">أكمل</span></th>
+                <th rowspan="2" class="px-2.5 py-2 text-center font-bold text-slate-300 min-w-[50px]">باقي</th>
+                <th rowspan="2" class="px-2.5 py-2 text-center font-bold text-cyanaccent min-w-[54px]">النسبة</th>
+                <th rowspan="2" class="px-3 py-2 text-center font-bold text-slate-300 min-w-[100px]">التقدم</th>
+            `;
+
+            let daysRowHtml = '';
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(state.year, state.month, day);
+                const dayInitial = DAY_INITIALS[dateObj.getDay()];
+                const isToday = isCurrentMonth && day === state.todayDay;
+                const isWeekEnd = (day % 7 === 0 && day !== daysInMonth);
+                daysRowHtml += `
+                    <th data-day-col="${day}" class="px-1 py-1.5 text-center min-w-[30px] sm:min-w-[32px] ${isToday ? 'today-header' : ''} ${isWeekEnd ? 'border-l border-gridborder/70' : ''}">
+                        <div class="text-[10px] font-medium ${isToday ? 'text-sky-100' : 'text-slate-400'}">${dayInitial}</div>
+                        <div class="text-xs font-bold ${isToday ? 'text-white' : 'text-slate-200'}">${day}</div>
+                    </th>
+                `;
+            }
+
+            matrixHeaderEl.innerHTML = `
+                <tr class="border-b border-gridborder/50">${weekRowHtml}</tr>
+                <tr class="border-b border-gridborder">${daysRowHtml}</tr>
+            `;
+
+            // Build Body Rows
+            let totalCompletedAll = 0;
+            let totalTargetAll = 0;
+            let bodyHtml = '';
+
+            state.habits.forEach((habit) => {
+                const completedDays = mData.completions[habit.id] || [];
+                const completedCount = completedDays.filter(day => day <= daysInMonth).length;
+                const target = habit.target || daysInMonth;
+                const remaining = Math.max(0, target - completedCount);
+                const percent = Math.min(100, Math.round((completedCount / target) * 100));
+
+                totalCompletedAll += completedCount;
+                totalTargetAll += target;
+
+                let rowCells = `
+                    <td class="sticky right-0 z-20 bg-cardbg px-3 py-2.5 border-l border-gridborder sticky-col-shadow group">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 truncate">
+                                <span class="text-base sm:text-lg">${habit.icon || '⭐'}</span>
+                                <div><span class="font-semibold text-slate-100 text-xs sm:text-sm truncate">${habit.name}</span>${habitNote(habit, mData)}</div>
+                            </div>
+                            <button onclick="openEditHabit('${habit.id}')" title="تعديل" class="opacity-60 group-hover:opacity-100 hover:text-cyanaccent text-slate-400 p-1 rounded transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const isChecked = completedDays.includes(day);
+                    const isToday = isCurrentMonth && day === state.todayDay;
+                    const isWeekEnd = (day % 7 === 0 && day !== daysInMonth);
+                    const wLog = habit.type === 'workout' ? (mData.workouts || {})[day] : null;
+                    const qLog = habit.type === 'quran' ? (mData.quran || {})[day] : null;
+                    const mark = wLog ? (wLog.kind === 'gym' ? '🏋️' : '🚶')
+                        : (qLog && !isChecked ? `<span class="text-[9px] text-amber-400 font-bold">${qLog.to - qLog.from + 1}</span>` : '');
+                    rowCells += `
+                        <td class="p-1 text-center ${isToday ? 'today-col' : ''} ${isWeekEnd ? 'border-l border-gridborder/70' : ''}">
+                            <button onclick="toggleHabitDay('${habit.id}', ${day})"
+                                class="habit-check w-5 h-5 sm:w-[22px] sm:h-[22px] mx-auto rounded-[5px] border flex items-center justify-center ${isChecked ? 'checked text-white' : 'border-sky-500/40 bg-deepbg/70 hover:border-cyanaccent'}">
+                                ${mark ? mark : isChecked ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M5 13l4 4L19 7"></path></svg>` : ''}
+                            </button>
+                        </td>
+                    `;
+                }
+
+                // Summary stats cells
+                rowCells += `
+                    <td class="px-2 text-center font-semibold text-slate-300 border-r border-gridborder/80">${target}</td>
+                    <td class="px-2 text-center font-bold text-emerald-400">${completedCount}</td>
+                    <td class="px-2 text-center font-medium text-slate-400">${remaining}</td>
+                    <td class="px-2 text-center font-bold ${percent >= 80 ? 'text-emerald-400' : 'text-cyanaccent'}">${percent}%</td>
+                    <td class="px-3">
+                        <div class="w-full h-3 bg-deepbg border border-gridborder rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-l from-cyanaccent to-sky-500 rounded-full transition-all duration-300 progress-glow" style="width: ${percent}%"></div>
+                        </div>
+                    </td>
+                `;
+
+                bodyHtml += `<tr class="hover:bg-sky-950/20 transition-colors">${rowCells}</tr>`;
+            });
+
+            matrixBodyEl.innerHTML = bodyHtml;
+
+            const overallPct = totalTargetAll > 0 ? Math.min(100, Math.round((totalCompletedAll / totalTargetAll) * 100)) : 0;
+            document.getElementById('overallMonthRate').textContent = `إنجاز الشهر: ${overallPct}%`;
+        }
+
+        // Interactive Actions
+        window.toggleHabitDay = function(habitId, day) {
+            const habit = state.habits.find(h => h.id === habitId);
+            if (habit && habit.type) { openLog(habit, day); return; }
+            const key = getMonthKey();
+            const mData = ensureMonthData(key);
+            if (!mData.completions[habitId]) {
+                mData.completions[habitId] = [];
+            }
+            const idx = mData.completions[habitId].indexOf(day);
+            if (idx > -1) {
+                mData.completions[habitId].splice(idx, 1);
+            } else {
+                mData.completions[habitId].push(day);
+            }
+            renderAll();
+            saveData();
+        };
+
+        // Month Navigation
+        document.getElementById('prevMonthBtn').addEventListener('click', () => {
+            state.month--;
+            if (state.month < 0) {
+                state.month = 11;
+                state.year--;
+            }
+            renderAll();
+        });
+
+        document.getElementById('nextMonthBtn').addEventListener('click', () => {
+            state.month++;
+            if (state.month > 11) {
+                state.month = 0;
+                state.year++;
+            }
+            renderAll();
+        });
+
+        // Jump to Today
+        document.getElementById('jumpTodayBtn').addEventListener('click', () => {
+            state.year = state.todayYear;
+            state.month = state.todayMonth;
+            renderAll();
+            setTimeout(() => {
+                const todayEl = document.querySelector(`[data-day-col="${state.todayDay}"]`);
+                if (todayEl) {
+                    todayEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
+            }, 100);
+        });
+
+        // Rest Day Toggle
+        document.getElementById('toggleRestDayBtn').addEventListener('click', () => {
+            const key = getMonthKey();
+            const mData = ensureMonthData(key);
+            const isCurrentMonth = (state.year === state.todayYear && state.month === state.todayMonth);
+            const activeDay = isCurrentMonth ? state.todayDay : 1;
+
+            if (!mData.restDays) mData.restDays = [];
+            const idx = mData.restDays.indexOf(activeDay);
+            if (idx > -1) {
+                mData.restDays.splice(idx, 1);
+                showToast('تم إلغاء يوم الراحة', '💪');
+            } else {
+                mData.restDays.push(activeDay);
+                showToast('تم تحديد اليوم كيوم راحة', '🛋️');
+            }
+            renderAll();
+            saveData();
+        });
+
+        // Prayer Modal
+        document.getElementById('openPrayersBtn').addEventListener('click', () => {
+            renderPrayerModal();
+            document.getElementById('prayerModal').classList.remove('hidden');
+        });
+
+        function renderPrayerModal() {
+            const key = getMonthKey();
+            const mData = ensureMonthData(key);
+            const isCurrentMonth = (state.year === state.todayYear && state.month === state.todayMonth);
+            const activeDay = isCurrentMonth ? state.todayDay : 1;
+            if (!mData.prayers) mData.prayers = {};
+            const todayPrayers = mData.prayers[activeDay] || [];
+
+            document.getElementById('prayerModalDateLabel').textContent = `صلاة الجماعة يوم ${activeDay} ${ARABIC_MONTHS[state.month]} ${state.year}`;
+
+            document.getElementById('prayersList').innerHTML = PRAYER_NAMES.map(p => {
+                const isDone = todayPrayers.includes(p.id);
+                return `
+                    <button onclick="togglePrayer('${p.id}')" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border transition active:scale-98 ${isDone ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-deepbg border-gridborder text-slate-300 hover:border-cyanaccent/50'}">
+                        <span class="flex items-center gap-2.5 font-semibold">
+                            <span class="text-lg">${p.icon}</span>
+                            <span>${p.label}</span>
+                        </span>
+                        <span class="w-6 h-6 rounded-full border flex items-center justify-center ${isDone ? 'bg-emerald-500 border-emerald-400 text-white' : 'border-slate-600'}">
+                            ${isDone ? '✓' : ''}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        window.togglePrayer = function(prayerId) {
+            const key = getMonthKey();
+            const mData = ensureMonthData(key);
+            const isCurrentMonth = (state.year === state.todayYear && state.month === state.todayMonth);
+            const activeDay = isCurrentMonth ? state.todayDay : 1;
+
+            if (!mData.prayers) mData.prayers = {};
+            if (!mData.prayers[activeDay]) mData.prayers[activeDay] = [];
+
+            const idx = mData.prayers[activeDay].indexOf(prayerId);
+            if (idx > -1) {
+                mData.prayers[activeDay].splice(idx, 1);
+            } else {
+                mData.prayers[activeDay].push(prayerId);
+            }
+            renderPrayerModal();
+            renderAll();
+            saveData();
+        };
+
+        // Habit Add/Edit Modal Functions
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        window.setEmoji = function(emoji) {
+            document.getElementById('habitIconInput').value = emoji;
+        };
+
+        window.openHabitModal = function() {
+            document.getElementById('habitModalTitle').textContent = 'إضافة عادة جديدة';
+            document.getElementById('habitIdInput').value = '';
+            document.getElementById('habitIconInput').value = '⭐';
+            document.getElementById('habitNameInput').value = '';
+            document.getElementById('habitTargetInput').value = '30';
+            document.getElementById('deleteHabitBtn').classList.add('hidden');
+            document.getElementById('habitModal').classList.remove('hidden');
+        };
+
+        document.getElementById('addHabitBtn').addEventListener('click', window.openHabitModal);
+
+        window.openEditHabit = function(habitId) {
+            const habit = state.habits.find(h => h.id === habitId);
+            if (!habit) return;
+            document.getElementById('habitModalTitle').textContent = 'تعديل العادة';
+            document.getElementById('habitIdInput').value = habit.id;
+            document.getElementById('habitIconInput').value = habit.icon;
+            document.getElementById('habitNameInput').value = habit.name;
+            document.getElementById('habitTargetInput').value = habit.target;
+            document.getElementById('deleteHabitBtn').classList.remove('hidden');
+            document.getElementById('habitModal').classList.remove('hidden');
+        };
+
+        document.getElementById('habitForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('habitIdInput').value;
+            const icon = document.getElementById('habitIconInput').value.trim() || '⭐';
+            const name = document.getElementById('habitNameInput').value.trim();
+            const target = parseInt(document.getElementById('habitTargetInput').value, 10) || 30;
+
+            if (!name) return;
+
+            if (id) {
+                // Edit existing
+                const habit = state.habits.find(h => h.id === id);
+                if (habit) {
+                    habit.icon = icon;
+                    habit.name = name;
+                    habit.target = target;
+                    showToast('تم تحديث العادة', '✅');
+                }
+            } else {
+                // Add new
+                const newId = 'h_' + Date.now();
+                state.habits.push({ id: newId, icon, name, target, order: state.habits.length + 1 });
+                showToast('تمت إضافة العادة بنجاح', '🎉');
+            }
+
+            closeModal('habitModal');
+            renderAll();
+            saveData();
+        });
+
+        document.getElementById('deleteHabitBtn').addEventListener('click', () => {
+            const id = document.getElementById('habitIdInput').value;
+            if (!id) return;
+            state.habits = state.habits.filter(h => h.id !== id);
+            closeModal('habitModal');
+            renderAll();
+            saveData();
+            showToast('تم حذف العادة', '🗑️');
+        });
+
+        // Start App
+        loadData();
+        upgradeData();
+        renderAll();
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    </script>
+</body>
+</html>
